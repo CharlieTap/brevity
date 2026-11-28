@@ -7,6 +7,7 @@ import io.github.charlietap.chasm.embedding.shapes.Instance
 import io.github.charlietap.chasm.embedding.shapes.PreparedFunction
 import io.github.charlietap.chasm.embedding.shapes.expect
 import io.github.charlietap.chasm.embedding.shapes.getOrNull
+import io.github.charlietap.chasm.reference.StructReference
 
 /** A function exported by the guest, prepared once and called with core values in a [LongArray]. */
 @BrevityInternalApi
@@ -28,14 +29,14 @@ class GuestFunction(
     if (lanes !== words) lanes.copyInto(words, endIndex = words.size)
   }
 
-  /** Calls a function whose single result is a reference, and returns it. */
+  /** Calls a function whose single result is a Kotlin object, and returns the guest's struct. */
   @OptIn(ExperimentalChasmApi::class)
-  fun callReference(words: LongArray = NO_WORDS): Any? {
+  fun callReference(words: LongArray = NO_WORDS): StructReference {
     val prepared = prepared ?: error("guest does not export $name")
     val lanes = if (words.size >= prepared.slots) words else words.copyOf(prepared.slots)
     val references = arrayOfNulls<Any>(prepared.slots)
     prepared.invokeUnboxed(lanes, references).expect(name)
-    return references[0]
+    return references[0] as? StructReference ?: error("$name did not return a struct")
   }
 
   private companion object {

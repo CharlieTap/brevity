@@ -13,7 +13,7 @@ dependencyResolutionManagement {
   repositories {
     mavenCentral()
     // TODO: drop when Chasm 3.0.0 is on Maven Central.
-    mavenLocal {
+    maven("https://central.sonatype.com/repository/maven-snapshots/") {
       content { includeGroup("io.github.charlietap.chasm") }
     }
   }

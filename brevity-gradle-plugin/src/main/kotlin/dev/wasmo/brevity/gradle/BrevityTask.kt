@@ -44,7 +44,7 @@ internal abstract class BrevityTask : DefaultTask() {
   abstract val customTypeMappings: MapProperty<String, String>
 
   @get:Input
-  abstract val chasmAbi: Property<Boolean>
+  abstract val kotlinWasmAbi: Property<Boolean>
 
   @get:OutputFile
   internal abstract val outputGuestExports: RegularFileProperty
@@ -92,8 +92,8 @@ internal abstract class BrevityTask : DefaultTask() {
           add("--type")
           add("$key=$value")
         }
-        if (chasmAbi.get()) {
-          add("--chasm-abi")
+        if (kotlinWasmAbi.get()) {
+          add("--kotlin-wasm-abi")
         }
         add("--guestExports")
         add(outputGuestExports.get().asFile.path)

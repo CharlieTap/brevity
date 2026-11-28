@@ -6,7 +6,7 @@ package dev.wasmo.brevity
  *
  * This depends on a Kotlin compiler implementation detail: reading a character of a Kotlin/Wasm
  * `String` folds a rope in place. It is only valid for the Kotlin version pinned by
- * `CHASM_ABI_KOTLIN_VERSION` in Brevity's Gradle plugin.
+ * `KOTLIN_WASM_ABI_KOTLIN_VERSION` in Brevity's Gradle plugin.
  */
 @BrevityInternalApi
 fun String.flattened(): String {

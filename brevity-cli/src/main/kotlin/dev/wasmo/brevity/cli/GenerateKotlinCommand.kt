@@ -45,9 +45,9 @@ class GenerateKotlinCommand(
       """.trimMargin(),
     )
 
-  val chasmAbi: Boolean by option("--chasm-abi")
+  val kotlinWasmAbi: Boolean by option("--kotlin-wasm-abi")
     .flag()
-    .help("Use Chasm's ABI instead of the canonical ABI where it can, for a Chasm host and a Kotlin/Wasm guest")
+    .help("Use Kotlin's Wasm ABI instead of the canonical ABI where it can, for a Chasm host and a Kotlin/Wasm guest")
   val outputGuestExports: Path? by option("--guestExports")
     .convert { it.toPath() }
     .help("where to write the guest functions to export after linking, one `<function>\\t<export>` per line")
@@ -75,7 +75,7 @@ class GenerateKotlinCommand(
         }
       },
       customTypeMappings = customTypeMappings,
-      chasmAbi = chasmAbi,
+      kotlinWasmAbi = kotlinWasmAbi,
     ) ?: return@collectNoIssuesOrThrow
 
     val projectSpec = generator.generate()

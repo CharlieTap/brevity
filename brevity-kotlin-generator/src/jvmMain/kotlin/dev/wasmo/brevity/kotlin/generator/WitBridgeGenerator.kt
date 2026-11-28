@@ -58,7 +58,7 @@ class WitBridgeGenerator private constructor(
       irFilter: (List<IrWitPackage>) -> List<IrWitPackage> = { it },
       validations: List<Validation> = listOf(RecursionValidator()),
       customTypeMappings: Map<String, String> = mapOf(),
-      chasmAbi: Boolean = false,
+      kotlinWasmAbi: Boolean = false,
     ): WitBridgeGenerator? = with(issueCollector) {
 
       val packageReader = collectNoIssuesOrThrow { IoWitPackageReader(fileSystem) }
@@ -92,14 +92,14 @@ class WitBridgeGenerator private constructor(
       val apiFunctionFactory = ApiFunctionFactory()
 
       val guestGenerator = guestGenerator(
-        chasmAbi = chasmAbi,
+        kotlinWasmAbi = kotlinWasmAbi,
         kotlinMapper = kotlinMapper,
         declarationIndex = declarationIndex,
         irPackages = irPackages,
         apiFunctionFactory = apiFunctionFactory,
       )
       val hostGenerator = hostGenerator(
-        chasmAbi = chasmAbi,
+        kotlinWasmAbi = kotlinWasmAbi,
         kotlinMapper = kotlinMapper,
         declarationIndex = declarationIndex,
         irPackages = irPackages,
@@ -119,7 +119,7 @@ class WitBridgeGenerator private constructor(
     }
 
     private fun hostGenerator(
-      chasmAbi: Boolean,
+      kotlinWasmAbi: Boolean,
       kotlinMapper: KotlinMapper,
       declarationIndex: DeclarationIndex,
       irPackages: List<IrWitPackage>,
@@ -133,7 +133,7 @@ class WitBridgeGenerator private constructor(
       val abiFunctionFactory = AbiFunction.Factory(
         kotlinMapper = kotlinMapper,
         encoderFactory = encoderFactory,
-        chasmAbi = chasmAbi,
+        kotlinWasmAbi = kotlinWasmAbi,
       )
       val abiResourceFactory = AbiResource.Factory(
         kotlinMapper = kotlinMapper,
@@ -165,7 +165,7 @@ class WitBridgeGenerator private constructor(
     }
 
     private fun guestGenerator(
-      chasmAbi: Boolean,
+      kotlinWasmAbi: Boolean,
       kotlinMapper: KotlinMapper,
       declarationIndex: DeclarationIndex,
       irPackages: List<IrWitPackage>,
@@ -179,7 +179,7 @@ class WitBridgeGenerator private constructor(
       val abiFunctionFactory = AbiFunction.Factory(
         kotlinMapper = kotlinMapper,
         encoderFactory = encoderFactory,
-        chasmAbi = chasmAbi,
+        kotlinWasmAbi = kotlinWasmAbi,
       )
       val abiResourceFactory = AbiResource.Factory(
         kotlinMapper = kotlinMapper,

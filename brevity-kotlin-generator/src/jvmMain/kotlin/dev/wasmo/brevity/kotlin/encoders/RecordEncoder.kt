@@ -74,7 +74,7 @@ class RecordEncoder(
  * Kotlin/Wasm's object header: vtable, itable, rtti, _hashCode.
  *
  * The header size and the declared-order fields after it are Kotlin compiler implementation
- * details, valid only for the Kotlin version pinned by `CHASM_ABI_KOTLIN_VERSION` in Brevity's
+ * details, valid only for the Kotlin version pinned by `KOTLIN_WASM_ABI_KOTLIN_VERSION` in Brevity's
  * Gradle plugin.
  */
 const val KOTLIN_WASM_HEADER_FIELDS = 4

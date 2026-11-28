@@ -24,7 +24,7 @@ import okio.ByteString.Companion.toByteString
  * This depends on Kotlin compiler implementation details: the layout of Kotlin/Wasm's `String`
  * (`leftIfInSum`, `length` and `_chars` after the object header) and the guest having folded any
  * rope with `flattened()` before returning it. It is only valid for the Kotlin version pinned by
- * `CHASM_ABI_KOTLIN_VERSION` in Brevity's Gradle plugin.
+ * `KOTLIN_WASM_ABI_KOTLIN_VERSION` in Brevity's Gradle plugin.
  */
 @BrevityInternalApi
 fun liftKotlinString(string: StructReference): String {
@@ -50,7 +50,7 @@ fun readRecordFields(record: StructReference, offset: Int, count: Int): LongArra
  * Each object holds its elements in a GC array in the field after the object header; the guest's
  * 16-bit arrays arrive as a CharArray and its Boolean and Byte arrays as a ByteArray. Both are
  * Kotlin compiler implementation details, only valid for the Kotlin version pinned by
- * `CHASM_ABI_KOTLIN_VERSION` in Brevity's Gradle plugin. Each lift copies, so the host never
+ * `KOTLIN_WASM_ABI_KOTLIN_VERSION` in Brevity's Gradle plugin. Each lift copies, so the host never
  * shares an array with the guest.
  */
 

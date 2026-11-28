@@ -30,11 +30,11 @@ interface BrevityExtension {
   val customTypeMappings: MapProperty<String, String>
 
   /**
-   * Moves values between a Chasm host and a Kotlin/Wasm guest with Chasm's ABI instead of the
-   * canonical ABI where it can. Today a guest returns a record of scalars by reference, and a
+   * Moves values between a Chasm host and a Kotlin/Wasm guest with Kotlin's Wasm ABI instead of
+   * the canonical ABI where it can. Today a guest returns its own objects by reference, and a
    * build step exports the reference-returning functions after Kotlin links the guest.
    */
-  val chasmAbi: Property<Boolean>
+  val kotlinWasmAbi: Property<Boolean>
 
   fun publish(action: Action<in BrevityPublishExtension>)
 

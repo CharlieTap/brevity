@@ -85,7 +85,7 @@ class BrevityPlugin @Inject constructor(
       outputKotlinWasmWasiMain.value(project.layout.buildDirectory.dir("brevity/wasmWasiMain"))
       outputKotlinJvmMain.value(project.layout.buildDirectory.dir("brevity/jvmMain"))
       outputGuestExports.value(project.layout.buildDirectory.file("brevity/guestExports.tsv"))
-      chasmAbi.convention(false)
+      kotlinWasmAbi.convention(false)
       inputWitPackageDirectories.from(project.tasks.withType<DownloadOciWitTask>())
     }
 
@@ -97,11 +97,11 @@ class BrevityPlugin @Inject constructor(
       @OptIn(ExperimentalKotlinGradlePluginApi::class)
       project.plugins.withType<KotlinMultiplatformPluginWrapper> {
         val kotlinVersion = project.getKotlinPluginVersion()
-        if (generateKotlinTask.get().chasmAbi.get() && kotlinVersion != CHASM_ABI_KOTLIN_VERSION) {
+        if (generateKotlinTask.get().kotlinWasmAbi.get() && kotlinVersion != KOTLIN_WASM_ABI_KOTLIN_VERSION) {
           throw GradleException(
-            "chasmAbi relies on Kotlin compiler implementation details and supports Kotlin " +
-              "$CHASM_ABI_KOTLIN_VERSION only; this project uses Kotlin $kotlinVersion. " +
-              "Turn chasmAbi off, or update Brevity.",
+            "kotlinWasmAbi relies on Kotlin compiler implementation details and supports Kotlin " +
+              "$KOTLIN_WASM_ABI_KOTLIN_VERSION only; this project uses Kotlin $kotlinVersion. " +
+              "Turn kotlinWasmAbi off, or update Brevity.",
           )
         }
         val kotlin = project.extensions.getByName("kotlin") as KotlinMultiplatformExtension
@@ -130,7 +130,7 @@ class BrevityPlugin @Inject constructor(
                 guestExports.set(generateKotlinTask.flatMap { it.outputGuestExports })
                 outputDirectory.set(project.layout.buildDirectory.dir("brevity/exported/${binary.linkTaskName}"))
               }
-              if (binary.mode == KotlinJsBinaryMode.PRODUCTION && generateKotlinTask.get().chasmAbi.get()) {
+              if (binary.mode == KotlinJsBinaryMode.PRODUCTION && generateKotlinTask.get().kotlinWasmAbi.get()) {
                 binary.optimizeTask.configure {
                   inputFiles.setFrom(
                     exportTask.map { task -> task.outputDirectory.asFileTree.matching { include("**/*.wasm") } },
@@ -181,8 +181,8 @@ internal class RealBrevityExtension(
     get() = generateKotlinTask.get().worlds
   override val customTypeMappings: MapProperty<String, String>
     get() = generateKotlinTask.get().customTypeMappings
-  override val chasmAbi: Property<Boolean>
-    get() = generateKotlinTask.get().chasmAbi
+  override val kotlinWasmAbi: Property<Boolean>
+    get() = generateKotlinTask.get().kotlinWasmAbi
 
   private val publishExtension: BrevityExtension.BrevityPublishExtension by lazy {
     publishExtension()
@@ -202,9 +202,9 @@ internal class RealBrevityPublishExtension(
 }
 
 /**
- * The only Kotlin version `chasmAbi` supports. The Chasm ABI reads Kotlin/Wasm objects by their
+ * The only Kotlin version `kotlinWasmAbi` supports. The Kotlin Wasm ABI reads Kotlin/Wasm objects by their
  * layout (the object header, field order and widths, `String`'s fields and rope folding) and finds
  * generated functions by the names Kotlin gives them. These are Kotlin compiler implementation
  * details, so check each of them again before changing this version.
  */
-const val CHASM_ABI_KOTLIN_VERSION = "2.5.0-RC"
+const val KOTLIN_WASM_ABI_KOTLIN_VERSION = "2.5.0-RC"

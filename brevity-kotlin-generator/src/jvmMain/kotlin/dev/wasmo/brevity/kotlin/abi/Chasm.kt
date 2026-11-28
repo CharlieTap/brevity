@@ -160,11 +160,10 @@ class ChasmRefExportFunction(
       codeBuilder.addStatement("%N[%L] = %L", words, index, parameterValue.coreValueToLong())
     }
     codeBuilder.addStatement(
-      "val %N = %N.callReference(%N) as %T",
+      "val %N = %N.callReference(%N)",
       struct,
       abiFunction.name.refFunctionName,
       words,
-      Symbols.Chasm.StructReference,
     )
     codeBuilder.addStatement(
       "%L.wasmTaskHook(%T.LiftedFunctionEnd)",

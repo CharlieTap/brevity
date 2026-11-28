@@ -11,7 +11,7 @@ brevityBuild {
 
 brevity {
   worlds.add("chasm:example/example@0.1.0")
-  chasmAbi.set(providers.gradleProperty("example.chasmAbi").map(String::toBoolean).orElse(true))
+  kotlinWasmAbi.set(providers.gradleProperty("example.kotlinWasmAbi").map(String::toBoolean).orElse(true))
 }
 
 kotlin {

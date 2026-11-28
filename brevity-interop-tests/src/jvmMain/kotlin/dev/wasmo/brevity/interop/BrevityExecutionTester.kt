@@ -245,6 +245,7 @@ class BrevityExecutionTester(
           |
           |repositories:
           |  - mavenLocal
+          |  - https://central.sonatype.com/repository/maven-snapshots/
           |
           """.trimMargin(),
         )

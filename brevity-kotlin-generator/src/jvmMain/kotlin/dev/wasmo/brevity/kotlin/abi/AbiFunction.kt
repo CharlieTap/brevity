@@ -250,7 +250,7 @@ data class AbiFunction(
   class Factory(
     private val kotlinMapper: KotlinMapper,
     private val encoderFactory: EncoderFactory,
-    private val chasmAbi: Boolean = false,
+    private val kotlinWasmAbi: Boolean = false,
   ) {
     fun collectAll(
       listBuilder: MutableList<AbiFunction>,
@@ -371,7 +371,7 @@ data class AbiFunction(
       orientation: Orientation,
       result: Result,
     ): ReferenceResult? {
-      if (!chasmAbi) return null
+      if (!kotlinWasmAbi) return null
       if (orientation != Export || irFunction.async) return null
       if (result !is Result.PointerReturn) return null
       return referenceResult(result.value.encoder, result.value.type)
