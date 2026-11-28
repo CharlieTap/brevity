@@ -12,8 +12,8 @@ import dev.wasmo.brevity.kotlin.generator.Symbols
  */
 class StaticListEncoder(
   size: Int,
-  private val elementType: KtTypeName,
-  elementEncoder: Encoder,
+  val elementType: KtTypeName,
+  val elementEncoder: Encoder,
 ) : AbstractRecordEncoder(List(size) { elementEncoder }) {
   override val type: TypeName
     get() = TypeName.List(fieldEncoders.first().type, fieldEncoders.size.toUInt())

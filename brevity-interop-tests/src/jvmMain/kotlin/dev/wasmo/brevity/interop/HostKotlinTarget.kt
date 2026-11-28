@@ -36,6 +36,7 @@ class HostKotlinTarget(
       |import assertk.assertions.isEqualTo
       |import dev.wasmo.brevity.Stream
       |import dev.wasmo.brevity.WasmInstance
+      |import dev.wasmo.brevity.WasmModule
       |import dev.wasmo.brevity.WasmTask
       |import dev.wasmo.brevity.integration.isEqualTo
       |import dev.wasmo.brevity.send
@@ -144,8 +145,9 @@ class HostKotlinTarget(
       """
       |
       |fun main(vararg args: String) = runTest {
+      |  val wasmModule = WasmModule(path = args[0].toPath())
       |  val wasmInstance = WasmInstance(
-      |    path = args[0].toPath(),
+      |    module = wasmModule,
       |    worlds = listOf(
       |      wasiP1World { RealWasiP1Host() },
       |      wasiP2World { RealWasiP2Host() },
@@ -158,7 +160,6 @@ class HostKotlinTarget(
       """.trimMargin(),
     )
 
-    var testCount = 0
     for (testFunction in testFunctions) {
       writeUtf8(
         """
@@ -166,17 +167,6 @@ class HostKotlinTarget(
         |
         """.trimMargin(),
       )
-      val testIndex = testCount++
-      if (testIndex > 0 && testIndex % 5 == 0) {
-        writeUtf8(
-          """
-          |
-          |  wasmInstance.gc()
-          |
-          |
-          """.trimMargin(),
-        )
-      }
     }
 
     writeUtf8(

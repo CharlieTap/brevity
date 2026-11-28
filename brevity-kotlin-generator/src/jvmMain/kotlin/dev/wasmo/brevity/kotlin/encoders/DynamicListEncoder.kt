@@ -12,8 +12,8 @@ import dev.wasmo.brevity.kotlin.code.MemoryAllocator
  * Encode a [List], [ByteArray], [IntArray], etc., whose length is not known at build time.
  */
 class DynamicListEncoder(
-  private val elementEncoder: Encoder,
-  private val listType: KtTypeName,
+  val elementEncoder: Encoder,
+  val listType: KtTypeName,
 ) : Encoder() {
   override val type: TypeName
     get() = TypeName.List(elementEncoder.type)
@@ -132,11 +132,14 @@ class DynamicListEncoder(
   context(codeBuilder: CodeBuilder, context: Context)
   private fun storeList(
     memoryAllocator: MemoryAllocator,
-    list: CodeBlock,
+    listValue: CodeBlock,
   ): Pair<CodeBlock, CodeBlock> {
     val addressName = codeBuilder.newName("listAddress")
     val elementAddressName = codeBuilder.newName("elementAddress")
     val indexName = codeBuilder.newName("i")
+    val listName = codeBuilder.newName("list")
+    codeBuilder.addStatement("val %N = %L", listName, listValue)
+    val list = CodeBlock.of("%N", listName)
 
     codeBuilder.addStatement(
       "val %N = %L",

@@ -26,8 +26,6 @@ kotlin {
     jvmTest {
       dependencies {
         implementation(libs.burst.coroutines)
-        implementation(libs.chicory.runtime)
-        implementation(libs.chicory.wabt)
         implementation(libs.okhttp)
         implementation(libs.okio)
         implementation(libs.okio.fakefilesystem)

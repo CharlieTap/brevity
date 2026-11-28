@@ -19,6 +19,8 @@ import dev.wasmo.brevity.ir.IrStream
 import dev.wasmo.brevity.ir.IrTypeDeclaration
 import dev.wasmo.brevity.kotlin.KotlinMapper
 import dev.wasmo.brevity.kotlin.encoders.AbstractRecordEncoder
+import dev.wasmo.brevity.kotlin.encoders.ReferenceResult
+import dev.wasmo.brevity.kotlin.encoders.referenceResult
 import dev.wasmo.brevity.kotlin.encoders.CoreType
 import dev.wasmo.brevity.kotlin.encoders.Encoder
 import dev.wasmo.brevity.kotlin.encoders.EncoderFactory
@@ -57,6 +59,8 @@ data class AbiFunction(
   val orientation: Orientation,
   val asyncExportCallback: AbiFunction? = null,
   private val nameAllocator: NameAllocator,
+  /** The guest also returns this function's result as its own object, lifted on the host as described. */
+  val referenceResult: ReferenceResult? = null,
 ) {
   val kotlinName: String
     get() = kotlinIdentifier.lowerCamelCase
@@ -246,6 +250,7 @@ data class AbiFunction(
   class Factory(
     private val kotlinMapper: KotlinMapper,
     private val encoderFactory: EncoderFactory,
+    private val chasmAbi: Boolean = false,
   ) {
     fun collectAll(
       listBuilder: MutableList<AbiFunction>,
@@ -346,17 +351,30 @@ data class AbiFunction(
 
         else -> irFunction.functionName
       }
+      val result = result(nameAllocator, irFunction, orientation, taskReturn)
       return AbiFunction(
         name = name,
         kotlinIdentifier = irFunction.functionName.kotlinIdentifier,
         documentation = documentation(irFunction, flatParameters),
         parameters = parameters(flatParameters, nameAllocator, name),
-        result = result(nameAllocator, irFunction, orientation, taskReturn),
+        result = result,
         isSupported = irFunction.isSupported,
         orientation = orientation,
         asyncExportCallback = asyncExportCallback,
         nameAllocator = nameAllocator,
+        referenceResult = referenceResultOf(irFunction, orientation, result),
       )
+    }
+
+    private fun referenceResultOf(
+      irFunction: IrFunction,
+      orientation: Orientation,
+      result: Result,
+    ): ReferenceResult? {
+      if (!chasmAbi) return null
+      if (orientation != Export || irFunction.async) return null
+      if (result !is Result.PointerReturn) return null
+      return referenceResult(result.value.encoder, result.value.type)
     }
 
     fun asyncExportCallback(

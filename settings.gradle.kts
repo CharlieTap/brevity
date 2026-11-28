@@ -12,11 +12,16 @@ pluginManagement {
 dependencyResolutionManagement {
   repositories {
     mavenCentral()
+    // TODO: drop when Chasm 3.0.0 is on Maven Central.
+    mavenLocal {
+      content { includeGroup("io.github.charlietap.chasm") }
+    }
   }
 }
 
 include(":brevity")
 include(":brevity-cli")
+include(":brevity-example")
 include(":brevity-gradle-plugin")
 include(":brevity-integration-tests")
 include(":brevity-interop-tests")

@@ -40,6 +40,10 @@ val publishTestingArtifacts = listOf(
 val syncTestRepository = tasks.register<Sync>("syncTestRepository") {
   dependsOn(publishTestingArtifacts)
   from(rootProject.layout.buildDirectory.dir("localMaven"))
+  // TODO: drop when Chasm 3.0.0 is on Maven Central.
+  from(File(System.getProperty("user.home"), ".m2/repository")) {
+    include("io/github/charlietap/chasm/**/3.0.0/**")
+  }
   into(layout.buildDirectory.dir("testRepository"))
   exclude("**/maven-metadata.xml*") // Rewritten with a timestamp on every publish.
 }

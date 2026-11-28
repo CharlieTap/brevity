@@ -28,6 +28,10 @@ class WitBridgeGenerator private constructor(
   val host: HostGenerator,
   val api: ApiGenerator,
 ) {
+  /** Lines of `<Kotlin function name>\t<export name>` for the guest's reference-returning functions. */
+  val guestExports: List<String>
+    get() = guest.guestExports
+
   fun generate(): ProjectSpec {
     val specs = buildList {
       addAll(host.generate())
@@ -54,6 +58,7 @@ class WitBridgeGenerator private constructor(
       irFilter: (List<IrWitPackage>) -> List<IrWitPackage> = { it },
       validations: List<Validation> = listOf(RecursionValidator()),
       customTypeMappings: Map<String, String> = mapOf(),
+      chasmAbi: Boolean = false,
     ): WitBridgeGenerator? = with(issueCollector) {
 
       val packageReader = collectNoIssuesOrThrow { IoWitPackageReader(fileSystem) }
@@ -87,12 +92,14 @@ class WitBridgeGenerator private constructor(
       val apiFunctionFactory = ApiFunctionFactory()
 
       val guestGenerator = guestGenerator(
+        chasmAbi = chasmAbi,
         kotlinMapper = kotlinMapper,
         declarationIndex = declarationIndex,
         irPackages = irPackages,
         apiFunctionFactory = apiFunctionFactory,
       )
       val hostGenerator = hostGenerator(
+        chasmAbi = chasmAbi,
         kotlinMapper = kotlinMapper,
         declarationIndex = declarationIndex,
         irPackages = irPackages,
@@ -112,6 +119,7 @@ class WitBridgeGenerator private constructor(
     }
 
     private fun hostGenerator(
+      chasmAbi: Boolean,
       kotlinMapper: KotlinMapper,
       declarationIndex: DeclarationIndex,
       irPackages: List<IrWitPackage>,
@@ -125,6 +133,7 @@ class WitBridgeGenerator private constructor(
       val abiFunctionFactory = AbiFunction.Factory(
         kotlinMapper = kotlinMapper,
         encoderFactory = encoderFactory,
+        chasmAbi = chasmAbi,
       )
       val abiResourceFactory = AbiResource.Factory(
         kotlinMapper = kotlinMapper,
@@ -156,6 +165,7 @@ class WitBridgeGenerator private constructor(
     }
 
     private fun guestGenerator(
+      chasmAbi: Boolean,
       kotlinMapper: KotlinMapper,
       declarationIndex: DeclarationIndex,
       irPackages: List<IrWitPackage>,
@@ -169,6 +179,7 @@ class WitBridgeGenerator private constructor(
       val abiFunctionFactory = AbiFunction.Factory(
         kotlinMapper = kotlinMapper,
         encoderFactory = encoderFactory,
+        chasmAbi = chasmAbi,
       )
       val abiResourceFactory = AbiResource.Factory(
         kotlinMapper = kotlinMapper,

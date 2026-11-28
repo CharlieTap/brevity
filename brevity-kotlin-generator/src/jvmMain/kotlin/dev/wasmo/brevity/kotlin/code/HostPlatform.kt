@@ -15,7 +15,8 @@ import dev.wasmo.brevity.kotlin.abi.AbiFunction
 import dev.wasmo.brevity.kotlin.abi.AbiInterface
 import dev.wasmo.brevity.kotlin.abi.AbiService
 import dev.wasmo.brevity.kotlin.abi.AbiWorld
-import dev.wasmo.brevity.kotlin.abi.ChicoryExportFunction
+import dev.wasmo.brevity.kotlin.abi.ChasmExportFunction
+import dev.wasmo.brevity.kotlin.abi.ChasmRefExportFunction
 import dev.wasmo.brevity.kotlin.encoders.CoreType
 import dev.wasmo.brevity.kotlin.encoders.IntegerType
 import dev.wasmo.brevity.kotlin.expressions.CodeBlockExpression
@@ -73,7 +74,7 @@ object HostPlatform : Platform {
     )
   }
 
-  /** Everything in Chicory is a [Long], so we need to convert core types. */
+  /** Chasm passes every core value as a [Long] lane, so we need to convert core types. */
   override fun runtimeValueToCoreValue(
     value: CodeBlock,
     coreType: CoreType,
@@ -85,7 +86,7 @@ object HostPlatform : Platform {
     CoreType.Pointer -> CodeBlock.of("%L.toInt()", value)
   }
 
-  /** Everything in Chicory is a [Long], so we need to convert core types. */
+  /** Chasm passes every core value as a [Long] lane, so we need to convert core types. */
   override fun coreValueToRuntimeValue(
     value: CodeBlock,
     coreType: CoreType,
@@ -173,7 +174,10 @@ object HostPlatform : Platform {
   override fun createLowered(
     abiService: AbiService,
     abiFunction: AbiFunction,
-  ) = ChicoryExportFunction(abiFunction)
+  ) = when {
+    abiFunction.referenceResult != null -> ChasmRefExportFunction(abiFunction)
+    else -> ChasmExportFunction(abiFunction)
+  }
 
   private class HostMemoryAllocator(
     override val name: String,

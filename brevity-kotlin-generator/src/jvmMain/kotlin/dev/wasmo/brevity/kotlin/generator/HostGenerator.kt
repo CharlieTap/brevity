@@ -4,7 +4,6 @@ import com.squareup.kotlinpoet.ClassName
 import com.squareup.kotlinpoet.CodeBlock
 import com.squareup.kotlinpoet.FunSpec
 import com.squareup.kotlinpoet.KModifier
-import com.squareup.kotlinpoet.LONG_ARRAY
 import com.squareup.kotlinpoet.LambdaTypeName
 import com.squareup.kotlinpoet.ParameterSpec
 import com.squareup.kotlinpoet.ParameterizedTypeName.Companion.parameterizedBy
@@ -23,12 +22,11 @@ import dev.wasmo.brevity.kotlin.abi.AbiResource
 import dev.wasmo.brevity.kotlin.abi.AbiService
 import dev.wasmo.brevity.kotlin.abi.AbiStream
 import dev.wasmo.brevity.kotlin.abi.AbiWorld
-import dev.wasmo.brevity.kotlin.abi.ChicoryImportFunction
+import dev.wasmo.brevity.kotlin.abi.ChasmImportFunction
 import dev.wasmo.brevity.kotlin.code.CodeBuilder
 import dev.wasmo.brevity.kotlin.code.HostPlatform
 import dev.wasmo.brevity.kotlin.encoders.CoreType
 import dev.wasmo.brevity.kotlin.encoders.valType
-import dev.wasmo.brevity.kotlin.expressions.CodeBlockExpression
 
 class HostGenerator(
   private val platformFunctionFactory: PlatformFunctionFactory,
@@ -155,12 +153,12 @@ class HostGenerator(
     )
 
     val initExportsBuilder = FunSpec.builder("initExports")
-      .addParameter("instance", Symbols.ChicoryRuntime.Instance)
+      .addParameter("instance", Symbols.Chasm.Instance)
       .addModifiers(KModifier.OVERRIDE)
 
     val initImportsBuilder = FunSpec.builder("initImports")
       .addParameter("bridge", Symbols.Brevity.HostBridge)
-      .addParameter("store", Symbols.ChicoryRuntime.Store)
+      .addParameter("imports", Symbols.Brevity.HostImports)
       .addModifiers(KModifier.OVERRIDE)
       .addStatement("this.%N = %N", "bridge", "bridge")
 
@@ -293,18 +291,36 @@ class HostGenerator(
 
       val exportFunctionName = abiFunction.name.exportFunctionName
       worldBuilder.addProperty(
-        PropertySpec.builder(exportFunctionName, Symbols.ChicoryRuntime.ExportFunction)
+        PropertySpec.builder(exportFunctionName, Symbols.Brevity.GuestFunction)
           .addModifiers(KModifier.INTERNAL, KModifier.LATEINIT)
           .mutable(true)
           .build(),
       )
 
       initExportsBuilder.addStatement(
-        "this.%N = %L.export(%S)",
+        "this.%N = %T(%L, %S)",
         exportFunctionName,
+        Symbols.Brevity.GuestFunction,
         instance,
         abiFunction.name,
       )
+
+      if (abiFunction.referenceResult != null) {
+        val refFunctionName = abiFunction.name.refFunctionName
+        worldBuilder.addProperty(
+          PropertySpec.builder(refFunctionName, Symbols.Brevity.GuestFunction)
+            .addModifiers(KModifier.INTERNAL, KModifier.LATEINIT)
+            .mutable(true)
+            .build(),
+        )
+        initExportsBuilder.addStatement(
+          "this.%N = %T(%L, %S)",
+          refFunctionName,
+          Symbols.Brevity.GuestFunction,
+          instance,
+          abiFunction.name.refExportName,
+        )
+      }
     }
   }
 
@@ -317,7 +333,7 @@ class HostGenerator(
     parentStream: AbiStream? = null,
     functions: List<AbiFunction> = parentService.functions,
   ) {
-    val store = CodeBlock.of("%N", "store")
+    val store = CodeBlock.of("%N", "imports")
     for (abiFunction in functions) {
       if (!abiFunction.isSupported) continue
       if (abiFunction.orientation != Import) continue
@@ -389,7 +405,7 @@ class HostGenerator(
       .build()
   }
 
-  /** Adds a host function using the Chicory API. */
+  /** Adds a host function using the Chasm API. */
   private fun declareHost(
     encoderFunctionCollector: EncoderFunctionCollector,
     streamBindingsCollector: StreamBindingsCollector,
@@ -406,7 +422,7 @@ class HostGenerator(
     )
 
     context(codeBuilder) {
-      val function = ChicoryImportFunction(
+      val function = ChasmImportFunction(
         abiFunction,
         AbiLift(
           functionEncoder = FunctionEncoder(
@@ -418,17 +434,10 @@ class HostGenerator(
           ),
         ),
       )
-      val args = CodeBlockExpression(
-        type = LONG_ARRAY,
-        nameHint = "args",
-        code = CodeBlock.of("%N", "args"),
-        immediate = true,
-      )
-      val result = function.call(null, listOf(args))
-      codeBuilder.add("return@%T %L", Symbols.ChicoryRuntime.WasmFunctionHandle, result.code)
+      function.call(null, emptyList())
     }
 
-    return addChicoryFunction(
+    return addHostFunction(
       store = store,
       moduleName = abiFunction.name.moduleName,
       abiName = abiFunction.name.abiName,
@@ -438,7 +447,7 @@ class HostGenerator(
     )
   }
 
-  private fun addChicoryFunction(
+  private fun addHostFunction(
     store: CodeBlock,
     moduleName: String?,
     abiName: String,
@@ -448,29 +457,22 @@ class HostGenerator(
   ): CodeBlock {
     return CodeBlock.of(
       """
-      |%L.addFunction(
-      |  %T(
-      |    %L,
-      |    %S,
-      |    %T.of(
-      |      listOf(%L),
-      |      listOf(%L),
-      |    ),
-      |    %T { instance, args ->
-      |      ⇥⇥⇥%L⇤⇤⇤
-      |    },
-      |  )
+      |%L.function(
+      |  %S,
+      |  %S,
+      |  listOf(%L),
+      |  listOf(%L),
+      |  %T { parameters, results ->
+      |⇥⇥%L⇤⇤  },
       |)
       |
       """.trimMargin(),
       store,
-      Symbols.ChicoryRuntime.HostFunction,
-      moduleName?.let { CodeBlock.of("%S", it) } ?: CodeBlock.of("null"),
+      checkNotNull(moduleName) { "host function $abiName has no module name" },
       abiName,
-      Symbols.ChicoryRuntime.FunctionType,
       parameterTypes.joinToCode { it.valType },
       returnType?.valType ?: CodeBlock.of(""),
-      Symbols.ChicoryRuntime.WasmFunctionHandle,
+      Symbols.Chasm.HostFunction,
       body,
     )
   }

@@ -5,14 +5,17 @@ import javax.inject.Inject
 import org.gradle.api.DefaultTask
 import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.provider.ListProperty
 import org.gradle.api.provider.MapProperty
+import org.gradle.api.provider.Property
 import org.gradle.api.tasks.CacheableTask
 import org.gradle.api.tasks.Classpath
 import org.gradle.api.tasks.IgnoreEmptyDirectories
 import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputFiles
 import org.gradle.api.tasks.OutputDirectory
+import org.gradle.api.tasks.OutputFile
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.SkipWhenEmpty
@@ -39,6 +42,12 @@ internal abstract class BrevityTask : DefaultTask() {
 
   @get:Input
   abstract val customTypeMappings: MapProperty<String, String>
+
+  @get:Input
+  abstract val chasmAbi: Property<Boolean>
+
+  @get:OutputFile
+  internal abstract val outputGuestExports: RegularFileProperty
 
   @get:OutputDirectory
   internal abstract val outputKotlinCommonMain: DirectoryProperty
@@ -83,6 +92,11 @@ internal abstract class BrevityTask : DefaultTask() {
           add("--type")
           add("$key=$value")
         }
+        if (chasmAbi.get()) {
+          add("--chasm-abi")
+        }
+        add("--guestExports")
+        add(outputGuestExports.get().asFile.path)
       }
     }
   }

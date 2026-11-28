@@ -18,7 +18,7 @@ This project contains documentation and specifications copyrighted by the
 * **brevity-cli**: Command-line executable that compiles `.wit` into `.kt`.
 * **brevity-gradle-plugin**: Invokes brevity-cli from Gradle.
 * **brevity-integration-tests**: generates Kotlin for host and guest, and exercises that.
-* **brevity-interop-tests**: executes generated API stubs on the [Chicory] runtime, using
+* **brevity-interop-tests**: executes generated API stubs on the [Chasm] runtime, using
   both Kotlin and Rust as guest languages.
 * **brevity-kotlin-generator**: uses parsed `.wit` files to generate `.kt` files.
 * **brevity-testing**: test facets for our own internal testing.
@@ -146,7 +146,7 @@ We have several different representations of the `.wit` code, that fit together 
 * **api**: a user-facing Kotlin API for a project, represented as `KotlinPoet` files.
 
 
-[Chicory]: https://github.com/dylibso/chicory
+[Chasm]: https://github.com/CharlieTap/chasm
 [Explainer]: https://github.com/WebAssembly/component-model/blob/main/design/mvp/Explainer.md
 [Overview]: https://component-model.bytecodealliance.org/design/wit.html
 [Spec]: https://github.com/WebAssembly/component-model/blob/main/design/mvp/WIT.md

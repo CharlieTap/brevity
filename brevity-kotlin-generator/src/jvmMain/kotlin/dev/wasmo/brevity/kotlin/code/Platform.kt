@@ -17,7 +17,7 @@ import dev.wasmo.brevity.kotlin.expressions.KtExpression
 import dev.wasmo.brevity.kotlin.expressions.KtFunction
 
 /**
- * Abstracts over the differences in Wasm APIs like Kotlin/Wasm and Chicory.
+ * Abstracts over the differences in Wasm APIs like Kotlin/Wasm and Chasm.
  */
 interface Platform {
   val identifier: Identifier

@@ -464,3 +464,23 @@ private class AbiStreamDropLift(
     return KtExpression.Unit
   }
 }
+
+/** Lifts the parameters and calls the guest's implementation, returning its object unlowered. */
+class AbiRefLift(
+  private val functionEncoder: FunctionEncoder,
+) : KtFunction {
+  context(codeBuilder: CodeBuilder)
+  override fun call(
+    receiver: KtExpression?,
+    parameters: List<KtExpression>,
+  ): KtExpression {
+    check(receiver == null)
+
+    val p = parameters.iterator()
+    val liftedParametersValues = functionEncoder.liftParameters(p).map { it.makeImmediate() }
+    check(!p.hasNext()) { "unexpected parameter count" }
+    codeBuilder.platform.afterLiftParameters()
+
+    return CallLifted(functionEncoder).call(null, liftedParametersValues).makeImmediate()
+  }
+}

@@ -2,6 +2,8 @@ package dev.wasmo.brevity.cli
 
 import com.github.ajalt.clikt.core.CliktCommand
 import com.github.ajalt.clikt.parameters.options.associate
+import com.github.ajalt.clikt.parameters.options.convert
+import com.github.ajalt.clikt.parameters.options.flag
 import com.github.ajalt.clikt.parameters.options.help
 import com.github.ajalt.clikt.parameters.options.multiple
 import com.github.ajalt.clikt.parameters.options.option
@@ -11,6 +13,7 @@ import dev.wasmo.brevity.filterNamedWorlds
 import dev.wasmo.brevity.kotlin.generator.WitBridgeGenerator
 import okio.FileSystem
 import okio.Path
+import okio.Path.Companion.toPath
 
 class GenerateKotlinCommand(
   private val fileSystem: FileSystem,
@@ -42,6 +45,13 @@ class GenerateKotlinCommand(
       """.trimMargin(),
     )
 
+  val chasmAbi: Boolean by option("--chasm-abi")
+    .flag()
+    .help("Use Chasm's ABI instead of the canonical ABI where it can, for a Chasm host and a Kotlin/Wasm guest")
+  val outputGuestExports: Path? by option("--guestExports")
+    .convert { it.toPath() }
+    .help("where to write the guest functions to export after linking, one `<function>\\t<export>` per line")
+
   override fun run() = collectNoIssuesOrThrow {
     val commonMainDir = outputKotlinCommonMain.toFile()
     commonMainDir.deleteRecursively()
@@ -65,6 +75,7 @@ class GenerateKotlinCommand(
         }
       },
       customTypeMappings = customTypeMappings,
+      chasmAbi = chasmAbi,
     ) ?: return@collectNoIssuesOrThrow
 
     val projectSpec = generator.generate()
@@ -74,5 +85,12 @@ class GenerateKotlinCommand(
       wasmWasiMain = outputKotlinWasmWasiMain,
       jvmMain = outputKotlinJvmMain,
     )
+
+    val guestExportsFile = outputGuestExports
+    if (guestExportsFile != null) {
+      fileSystem.write(guestExportsFile) {
+        for (line in generator.guestExports) writeUtf8(line).writeUtf8("\n")
+      }
+    }
   }
 }

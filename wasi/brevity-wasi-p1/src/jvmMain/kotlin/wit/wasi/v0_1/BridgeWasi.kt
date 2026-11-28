@@ -2,15 +2,17 @@
 
 package wit.wasi.v0_1
 
-import com.dylibso.chicory.runtime.HostFunction
-import com.dylibso.chicory.runtime.Instance
-import com.dylibso.chicory.runtime.Store
-import com.dylibso.chicory.runtime.WasmFunctionHandle
-import com.dylibso.chicory.wasm.types.FunctionType
-import com.dylibso.chicory.wasm.types.ValType
 import dev.wasmo.brevity.BrevityInternalApi
+import dev.wasmo.brevity.CoreType.I32
+import dev.wasmo.brevity.CoreType.I64
 import dev.wasmo.brevity.HostBridge
+import dev.wasmo.brevity.HostImports
+import dev.wasmo.brevity.LinearMemory
 import dev.wasmo.brevity.World
+import io.github.charlietap.chasm.embedding.shapes.Instance
+import io.github.charlietap.chasm.host.HostFunction
+import io.github.charlietap.chasm.host.readI32
+import io.github.charlietap.chasm.host.writeI32
 import okio.Buffer
 
 internal class BridgeWasi(
@@ -20,123 +22,101 @@ internal class BridgeWasi(
   override fun initExports(instance: Instance) {
   }
 
-  override fun initImports(bridge: HostBridge, store: Store) {
-    store.addFunction(
-      HostFunction(
-        "wasi_snapshot_preview1",
-        "random_get",
-        FunctionType.of(
-          listOf(ValType.I32, ValType.I32),
-          listOf(ValType.I32),
-        ),
-        WasmFunctionHandle { instance, args ->
-          val buffer = args[0].toInt()
-          val bufferLength = args[1].toInt()
-          val memory = instance.memory()
-          val randomBytes = host.randomGet(bufferLength)
-          check(randomBytes.size == bufferLength)
-          memory.write(buffer, randomBytes)
-          longArrayOf(Errno.success.ordinal.toLong())
-        },
-      ),
+  override fun initImports(bridge: HostBridge, imports: HostImports) {
+    imports.function(
+      "wasi_snapshot_preview1",
+      "random_get",
+      listOf(I32, I32),
+      listOf(I32),
+      HostFunction { parameters, results ->
+        val buffer = parameters.readI32(0)
+        val bufferLength = parameters.readI32(1)
+        val randomBytes = host.randomGet(bufferLength)
+        check(randomBytes.size == bufferLength)
+        bridge.memory.write(buffer, randomBytes)
+        results.writeI32(0, Errno.success.ordinal)
+      },
     )
-    store.addFunction(
-      HostFunction(
-        "wasi_snapshot_preview1",
-        "poll_oneoff",
-        FunctionType.of(
-          listOf(ValType.I32, ValType.I32, ValType.I32, ValType.I32),
-          listOf(ValType.I32),
-        ),
-        WasmFunctionHandle { instance, args ->
-          val size = pollOneoff(
-            instance = instance,
-            inPointer = args[0].toInt(),
-            outPointer = args[1].toInt(),
-            nSubscriptions = args[2].toInt(),
-          )
-          val returnPointer = args[3].toInt()
-          val memory = instance.memory()
-          memory.writeI32(returnPointer, size)
-          longArrayOf(Errno.success.ordinal.toLong())
-        },
-      ),
+    imports.function(
+      "wasi_snapshot_preview1",
+      "poll_oneoff",
+      listOf(I32, I32, I32, I32),
+      listOf(I32),
+      HostFunction { parameters, results ->
+        val inPointer = parameters.readI32(0)
+        val outPointer = parameters.readI32(1)
+        val nSubscriptions = parameters.readI32(2)
+        val returnPointer = parameters.readI32(3)
+        val size = pollOneoff(
+          memory = bridge.memory,
+          inPointer = inPointer,
+          outPointer = outPointer,
+          nSubscriptions = nSubscriptions,
+        )
+        bridge.memory.writeI32(returnPointer, size)
+        results.writeI32(0, Errno.success.ordinal)
+      },
     )
-    store.addFunction(
-      HostFunction(
-        "wasi_snapshot_preview1",
-        "clock_time_get",
-        FunctionType.of(
-          listOf(ValType.I32, ValType.I64, ValType.I32),
-          listOf(ValType.I32),
-        ),
-        WasmFunctionHandle { instance, args ->
-          val clockId = ClockId.entries[args[0].toInt()]
-          val time = host.getTime(clockId)
-          val returnPointer = args[2].toInt()
-          val memory = instance.memory()
-          memory.writeLong(returnPointer, time)
-          longArrayOf(Errno.success.ordinal.toLong())
-        },
-      ),
+    imports.function(
+      "wasi_snapshot_preview1",
+      "clock_time_get",
+      listOf(I32, I64, I32),
+      listOf(I32),
+      HostFunction { parameters, results ->
+        val clockId = ClockId.entries[parameters.readI32(0)]
+        val returnPointer = parameters.readI32(2)
+        val time = host.getTime(clockId)
+        bridge.memory.writeLong(returnPointer, time)
+        results.writeI32(0, Errno.success.ordinal)
+      },
     )
-    store.addFunction(
-      HostFunction(
-        "wasi_snapshot_preview1",
-        "proc_exit",
-        FunctionType.of(
-          listOf(ValType.I32),
-          listOf(),
-        ),
-        WasmFunctionHandle { instance, args ->
-          host.procExit(args[0].toInt())
-          longArrayOf()
-        },
-      ),
+    imports.function(
+      "wasi_snapshot_preview1",
+      "proc_exit",
+      listOf(I32),
+      listOf(),
+      HostFunction { parameters, _ ->
+        host.procExit(parameters.readI32(0))
+      },
     )
-    store.addFunction(
-      HostFunction(
-        "wasi_snapshot_preview1",
-        "fd_write",
-        FunctionType.of(
-          listOf(ValType.I32, ValType.I32),
-          listOf(ValType.I32),
-        ),
-        WasmFunctionHandle { instance, args ->
-          error("unexpected call")
-        },
-      ),
+    imports.function(
+      "wasi_snapshot_preview1",
+      "fd_write",
+      listOf(I32, I32),
+      listOf(I32),
+      HostFunction { _, _ ->
+        error("unexpected call")
+      },
     )
-    store.addFunction(
-      HostFunction(
-        "wasi_snapshot_preview1",
-        "fd_write",
-        FunctionType.of(
-          listOf(ValType.I32, ValType.I32, ValType.I32, ValType.I32),
-          listOf(ValType.I32),
-        ),
-        WasmFunctionHandle { instance, args ->
-          val result = fdWrite(
-            instance = instance,
-            fd = args[0].toInt(),
-            iovs = args[1].toInt(),
-            iovsSize = args[2].toInt(),
-            returnPointer = args[3].toInt(),
-          )
-          longArrayOf(result.toLong())
-        },
-      ),
+    imports.function(
+      "wasi_snapshot_preview1",
+      "fd_write",
+      listOf(I32, I32, I32, I32),
+      listOf(I32),
+      HostFunction { parameters, results ->
+        val fd = parameters.readI32(0)
+        val iovs = parameters.readI32(1)
+        val iovsSize = parameters.readI32(2)
+        val returnPointer = parameters.readI32(3)
+        val result = fdWrite(
+          memory = bridge.memory,
+          fd = fd,
+          iovs = iovs,
+          iovsSize = iovsSize,
+          returnPointer = returnPointer,
+        )
+        results.writeI32(0, result)
+      },
     )
   }
 
   private fun fdWrite(
-    instance: Instance,
+    memory: LinearMemory,
     fd: Int,
     iovs: Int,
     iovsSize: Int,
     returnPointer: Int,
   ): Int {
-    val memory = instance.memory()
     val buffer = Buffer()
 
     var iovsAddress = iovs
@@ -156,13 +136,11 @@ internal class BridgeWasi(
   }
 
   private fun pollOneoff(
-    instance: Instance,
+    memory: LinearMemory,
     inPointer: Int,
     outPointer: Int,
     nSubscriptions: Int,
   ): Int {
-    val memory = instance.memory()
-
     val subscriptions = List(nSubscriptions) { index ->
       val address = inPointer + 48 * index
       val userData = memory.readLong(address).toULong()

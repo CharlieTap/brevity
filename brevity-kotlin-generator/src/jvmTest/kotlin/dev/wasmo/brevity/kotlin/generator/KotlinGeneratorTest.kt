@@ -222,17 +222,19 @@ class KotlinGeneratorTest {
 
       package wit.wasi.clocks.v0_2_12
 
-      import com.dylibso.chicory.runtime.ExportFunction
-      import com.dylibso.chicory.runtime.HostFunction
-      import com.dylibso.chicory.runtime.Instance
-      import com.dylibso.chicory.runtime.Store
-      import com.dylibso.chicory.runtime.WasmFunctionHandle
-      import com.dylibso.chicory.wasm.types.FunctionType
-      import com.dylibso.chicory.wasm.types.ValType
       import dev.wasmo.brevity.BrevityInternalApi
+      import dev.wasmo.brevity.CoreType
+      import dev.wasmo.brevity.GuestFunction
       import dev.wasmo.brevity.HostBridge
+      import dev.wasmo.brevity.HostImports
+      import dev.wasmo.brevity.WasmTaskHookLocation
       import dev.wasmo.brevity.World
+      import io.github.charlietap.chasm.embedding.shapes.Instance
+      import io.github.charlietap.chasm.host.HostFunction
+      import io.github.charlietap.chasm.host.readI32
+      import io.github.charlietap.chasm.host.writeI32
       import kotlin.Int
+      import kotlin.LongArray
       import kotlin.OptIn
       import kotlin.String
       import kotlin.collections.List
@@ -251,76 +253,57 @@ class KotlinGeneratorTest {
 
         override val guest: Time.Guest = RealGuest()
 
-        internal lateinit var time_run_export: ExportFunction
+        internal lateinit var time_run_export: GuestFunction
 
         override fun initExports(instance: Instance) {
-          this.time_run_export = instance.export("run")
+          this.time_run_export = GuestFunction(instance, "run")
         }
 
-        override fun initImports(bridge: HostBridge, store: Store) {
+        override fun initImports(bridge: HostBridge, imports: HostImports) {
           this.bridge = bridge
-          store.addFunction(
-            HostFunction(
-              "wasi:clocks/types@0.2.12",
-              "now",
-              FunctionType.of(
-                listOf(ValType.I32),
-                listOf(),
-              ),
-              WasmFunctionHandle { instance, args ->
-                val resultParameter = args[0].toInt()
-                val result = host.clocksTypes.now()
-                storeClocksTypesDatetimeImport(resultParameter, result)
-                return@WasmFunctionHandle longArrayOf()
-              },
-            )
+          imports.function(
+            "wasi:clocks/types@0.2.12",
+            "now",
+            listOf(CoreType.I32),
+            listOf(),
+            HostFunction { parameters, results ->
+              val resultParameter = parameters.readI32(0)
+              val result = host.clocksTypes.now()
+              storeClocksTypesDatetimeImport(resultParameter, result)
+            },
           )
-          store.addFunction(
-            HostFunction(
-              "wasi:clocks/types@0.2.12",
-              "[resource-drop]pollable",
-              FunctionType.of(
-                listOf(ValType.I32),
-                listOf(),
-              ),
-              WasmFunctionHandle { instance, args ->
-                // TODO: AbiResourceDropLift
-                return@WasmFunctionHandle longArrayOf()
-              },
-            )
+          imports.function(
+            "wasi:clocks/types@0.2.12",
+            "[resource-drop]pollable",
+            listOf(CoreType.I32),
+            listOf(),
+            HostFunction { parameters, results ->
+              // TODO: AbiResourceDropLift
+            },
           )
-          store.addFunction(
-            HostFunction(
-              "wasi:clocks/types@0.2.12",
-              "[method]pollable.ready",
-              FunctionType.of(
-                listOf(ValType.I32),
-                listOf(ValType.I32),
-              ),
-              WasmFunctionHandle { instance, args ->
-                val rep_ = args[0].toInt()
-                val receiver_ = bridge.getImportedResource<Pollable>(rep_)
-                val result = receiver_.ready()
-                val result_ = (if (result) 1 else 0)
-                return@WasmFunctionHandle longArrayOf(result_.toLong())
-              },
-            )
+          imports.function(
+            "wasi:clocks/types@0.2.12",
+            "[method]pollable.ready",
+            listOf(CoreType.I32),
+            listOf(CoreType.I32),
+            HostFunction { parameters, results ->
+              val rep_ = parameters.readI32(0)
+              val receiver_ = bridge.getImportedResource<Pollable>(rep_)
+              val result = receiver_.ready()
+              val result_ = (if (result) 1 else 0)
+              results.writeI32(0, result_)
+            },
           )
-          store.addFunction(
-            HostFunction(
-              "wasi:clocks/types@0.2.12",
-              "[dtor]pollable",
-              FunctionType.of(
-                listOf(ValType.I32),
-                listOf(),
-              ),
-              WasmFunctionHandle { instance, args ->
-                val rep_ = args[0].toInt()
-                val receiver_ = bridge.getImportedResource<Pollable>(rep_)
-                receiver_.close()
-                return@WasmFunctionHandle longArrayOf()
-              },
-            )
+          imports.function(
+            "wasi:clocks/types@0.2.12",
+            "[dtor]pollable",
+            listOf(CoreType.I32),
+            listOf(),
+            HostFunction { parameters, results ->
+              val rep_ = parameters.readI32(0)
+              val receiver_ = bridge.getImportedResource<Pollable>(rep_)
+              receiver_.close()
+            },
           )
         }
 
@@ -332,10 +315,11 @@ class KotlinGeneratorTest {
         internal inner class RealGuest : Time.Guest {
           override fun run(args: List<String>): Int {
             val result = bridge.memoryAllocator.let { memoryAllocator ->
-              val listAddress = memoryAllocator.allocate(args.size * 8)
-              for (i in args.indices) {
+              val list = args
+              val listAddress = memoryAllocator.allocate(list.size * 8)
+              for (i in list.indices) {
                 val elementAddress = listAddress + i * 8
-                val byteArray = args[i].encodeToByteArray()
+                val byteArray = list[i].encodeToByteArray()
                 val stringAddress = memoryAllocator.allocate(byteArray.size)
                 bridge.memory.write(stringAddress, byteArray)
                 val stringAddress_ = stringAddress
@@ -343,11 +327,13 @@ class KotlinGeneratorTest {
                 bridge.memory.writeI32(elementAddress, stringAddress_)
                 bridge.memory.writeI32(elementAddress + 4, stringByteCount)
               }
-              val resultArray = time_run_export.apply(
-                listAddress.toLong(),
-                args.size.toLong(),
-              )
-              resultArray[0].toInt()
+              bridge.wasmTaskHook(WasmTaskHookLocation.LiftedFunctionStart)
+              val words = LongArray(2)
+              words[0] = listAddress.toLong()
+              words[1] = list.size.toLong()
+              time_run_export.call(words)
+              bridge.wasmTaskHook(WasmTaskHookLocation.LiftedFunctionEnd)
+              words[0].toInt()
             }
             return result
           }

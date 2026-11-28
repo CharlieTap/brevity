@@ -1,0 +1,79 @@
+package chasm:example@0.1.0;
+
+interface types {
+  record example-scalars {
+    on: bool,
+    byte: s8,
+    short: s16,
+    int: s32,
+    long: s64,
+    ubyte: u8,
+    ushort: u16,
+    uint: u32,
+    ulong: u64,
+    single: f32,
+    double: f64,
+    letter: char,
+  }
+
+  enum example-enum { enum1, enum2, enum3 }
+
+  flags example-flags { flag1, flag2, flag3 }
+
+  variant example-variant {
+    float-case(f64),
+    record-case(example-scalars),
+    string-case(string),
+    empty-case,
+  }
+
+  record example-everything {
+    nested: example-scalars,
+    text: string,
+    label: option<string>,
+    enum-value: example-enum,
+    flags-value: example-flags,
+    variant-value: example-variant,
+    bytes: list<u8>,
+    ints: list<s32>,
+    doubles: list<f64>,
+    tags: list<string>,
+    records: list<example-scalars>,
+    pair: tuple<s32, string>,
+    outcome: result<example-scalars, string>,
+  }
+}
+
+interface examples {
+  use types.{example-scalars, example-enum, example-flags, example-variant, example-everything};
+
+  scalars-example: func(value: example-scalars) -> example-scalars;
+  string-example: func(value: string) -> string;
+  list-u8-example: func(value: list<u8>) -> list<u8>;
+  list-s8-example: func(value: list<s8>) -> list<s8>;
+  list-u16-example: func(value: list<u16>) -> list<u16>;
+  list-s16-example: func(value: list<s16>) -> list<s16>;
+  list-u32-example: func(value: list<u32>) -> list<u32>;
+  list-s32-example: func(value: list<s32>) -> list<s32>;
+  list-u64-example: func(value: list<u64>) -> list<u64>;
+  list-s64-example: func(value: list<s64>) -> list<s64>;
+  list-f32-example: func(value: list<f32>) -> list<f32>;
+  list-f64-example: func(value: list<f64>) -> list<f64>;
+  list-bool-example: func(value: list<bool>) -> list<bool>;
+  list-char-example: func(value: list<char>) -> list<char>;
+  list-string-example: func(value: list<string>) -> list<string>;
+  list-record-example: func(value: list<example-scalars>) -> list<example-scalars>;
+  list-list-example: func(value: list<list<s32>>) -> list<list<s32>>;
+  list-fixed-example: func(value: list<s32, 4>) -> list<s32, 4>;
+  enum-example: func(value: example-enum) -> example-enum;
+  flags-example: func(value: example-flags) -> example-flags;
+  variant-example: func(value: example-variant) -> example-variant;
+  option-example: func(value: option<string>) -> option<string>;
+  result-example: func(value: result<example-scalars, string>) -> result<example-scalars, string>;
+  tuple-example: func(value: tuple<s32, string>) -> tuple<s32, string>;
+  everything-example: func(value: example-everything) -> example-everything;
+}
+
+world example {
+  export examples;
+}

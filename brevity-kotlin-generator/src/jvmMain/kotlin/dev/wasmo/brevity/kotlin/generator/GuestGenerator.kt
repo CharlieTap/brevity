@@ -14,6 +14,7 @@ import dev.wasmo.brevity.kotlin.KotlinMapper
 import dev.wasmo.brevity.kotlin.abi.AbiFunction
 import dev.wasmo.brevity.kotlin.abi.AbiInterface
 import dev.wasmo.brevity.kotlin.abi.AbiLift
+import dev.wasmo.brevity.kotlin.abi.AbiRefLift
 import dev.wasmo.brevity.kotlin.abi.AbiResource
 import dev.wasmo.brevity.kotlin.abi.AbiService
 import dev.wasmo.brevity.kotlin.abi.AbiStream
@@ -29,6 +30,9 @@ class GuestGenerator(
   private val platformFunctionFactory: PlatformFunctionFactory,
   private val worlds: List<AbiWorld>,
 ) {
+  /** Lines of `<Kotlin function name>\t<export name>`, filled by [generate]. */
+  val guestExports = mutableListOf<String>()
+
   fun generate(): List<QualifiedSpec> {
     val result = mutableListOf<QualifiedSpec>()
 
@@ -286,7 +290,59 @@ class GuestGenerator(
 
         Import -> wasmImport(abiFunction)
       }
+      if (abiFunction.referenceResult != null) {
+        collector += refFunction(
+          encoderFunctionCollector = encoderFunctionCollector,
+          streamBindingsCollector = streamBindingsCollector,
+          parentService = abiService,
+          abiFunction = abiFunction,
+        )
+        guestExports += "${abiService.apiClassName.packageName}.${abiFunction.name.refFunctionName}\t${abiFunction.name.refExportName}"
+      }
     }
+  }
+
+  /**
+   * Returns the function that returns the guest's own object. `@WasmExport` rejects class types,
+   * so a Brevity build step exports it after Kotlin links the guest.
+   */
+  private fun refFunction(
+    encoderFunctionCollector: EncoderFunctionCollector,
+    streamBindingsCollector: StreamBindingsCollector,
+    parentService: AbiService,
+    abiFunction: AbiFunction,
+  ): FunSpec {
+    val codeBuilder = CodeBuilder(
+      bridge = CodeBlock.of("%T", Symbols.Brevity.GuestBridge),
+      platform = platform,
+      nameAllocator = abiFunction.newNameAllocator(),
+    )
+
+    val loweredParameterSpecs = abiFunction.loweredParameterSpecs
+    val referenceResult = checkNotNull(abiFunction.referenceResult)
+
+    return FunSpec.builder(abiFunction.name.refFunctionName)
+      .addModifiers(KModifier.INTERNAL)
+      .addParameters(loweredParameterSpecs)
+      .returns(referenceResult.guestType)
+      .apply {
+        context(codeBuilder) {
+          val resultExpression = AbiRefLift(
+            functionEncoder = FunctionEncoder(
+              encoderFunctionCollector = encoderFunctionCollector,
+              streamBindingsCollector = streamBindingsCollector,
+              service = parentService,
+              function = abiFunction,
+            ),
+          ).call(
+            receiver = null,
+            parameters = loweredParameterSpecs.map { it.valueExpression },
+          )
+          codeBuilder.addStatement("return %L", referenceResult.guestReturn(resultExpression.code))
+        }
+      }
+      .addCode(codeBuilder.build())
+      .build()
   }
 
   /** Returns the `@WasmExport`-annotated function. It must be added directly to a file. */
@@ -371,13 +427,20 @@ class GuestGenerator(
           for (abiFunction in abiService.functions) {
             if (!abiFunction.isSupported) continue
             if (abiFunction.orientation != Export) continue
-            val memberName = MemberName(packageName, abiFunction.name.exportFunctionName)
-            addCode("%M(", memberName)
-            for ((index, spec) in abiFunction.loweredParameterSpecs.withIndex()) {
-              if (index > 0) addCode(", ")
-              addCode(spec.type.placeholder)
+            val memberNames = buildList {
+              add(MemberName(packageName, abiFunction.name.exportFunctionName))
+              if (abiFunction.referenceResult != null) {
+                add(MemberName(packageName, abiFunction.name.refFunctionName))
+              }
             }
-            addCode(")\n")
+            for (memberName in memberNames) {
+              addCode("%M(", memberName)
+              for ((index, spec) in abiFunction.loweredParameterSpecs.withIndex()) {
+                if (index > 0) addCode(", ")
+                addCode(spec.type.placeholder)
+              }
+              addCode(")\n")
+            }
           }
         }
       }

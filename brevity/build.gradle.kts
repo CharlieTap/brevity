@@ -18,7 +18,8 @@ kotlin {
     }
     val jvmMain by getting {
       dependencies {
-        api(libs.chicory.runtime)
+        api(libs.chasm.runtime.compiled)
+        implementation(libs.chasm.compiler)
       }
     }
   }

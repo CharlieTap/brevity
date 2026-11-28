@@ -17,6 +17,7 @@ import dev.wasmo.brevity.kotlin.code.MemoryAllocator
 import dev.wasmo.brevity.kotlin.code.callBuilderLowerFlatIo
 import dev.wasmo.brevity.kotlin.code.localVariablesLowerFlatIo
 import dev.wasmo.brevity.kotlin.code.withMemoryAllocator
+import dev.wasmo.brevity.kotlin.code.HostPlatform
 import dev.wasmo.brevity.kotlin.encoders.CoreType
 import dev.wasmo.brevity.kotlin.expressions.CodeBlockExpression
 import dev.wasmo.brevity.kotlin.expressions.KtExpression
@@ -212,6 +213,10 @@ class FunctionEncoder(
 
   context(codeBuilder: CodeBuilder)
   fun liftReturnValue(callResult: KtExpression): CodeBlock {
+    val referenceResult = function.referenceResult
+    if (referenceResult != null && codeBuilder.platform is HostPlatform) {
+      return referenceResult.hostLift(callResult.code)
+    }
     return when (val result = function.result) {
       Result.Void -> KtExpression.Unit.code
       is Result.SingleCoreValueReturn -> encoderContext.liftFlat(

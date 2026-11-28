@@ -9,6 +9,14 @@ val FunctionName.importFunctionName: String
 val FunctionName.exportFunctionName: String
   get() = toExternalName(Identifier("export"))
 
+/** The guest function that returns its own object instead of storing it in linear memory. */
+val FunctionName.refFunctionName: String
+  get() = toExternalName(Identifier("ref"))
+
+/** The export a Brevity build step adds for [refFunctionName], after Kotlin links the guest. */
+val FunctionName.refExportName: String
+  get() = "[brevity-ref]$this"
+
 private fun FunctionName.toExternalName(suffix: Identifier): String {
   val segments = segments() + suffix
 

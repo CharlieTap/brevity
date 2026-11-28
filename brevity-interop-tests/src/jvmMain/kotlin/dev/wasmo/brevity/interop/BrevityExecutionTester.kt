@@ -255,7 +255,7 @@ class BrevityExecutionTester(
           |[versions]
           |assertk = "0.28.1"
           |brevity = "0-testing"
-          |chicory = "1.7.5"
+          |chasm = "3.0.0"
           |coroutines = "1.11.0"
           |okio = "3.18.2"
           |
@@ -266,7 +266,7 @@ class BrevityExecutionTester(
           |brevity-wasi-p1 = { module = "dev.wasmo.brevity:brevity-wasi-p1", version.ref = "brevity" }
           |brevity-wasi-p2 = { module = "dev.wasmo.brevity:brevity-wasi-p2", version.ref = "brevity" }
           |brevity-wasi-p3 = { module = "dev.wasmo.brevity:brevity-wasi-p3", version.ref = "brevity" }
-          |chicory-runtime = { module = "com.dylibso.chicory:runtime", version.ref = "chicory" }
+          |chasm-runtime-compiled = { module = "io.github.charlietap.chasm:runtime-compiled", version.ref = "chasm" }
           |coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
           |coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
           |okio = { module = "com.squareup.okio:okio", version.ref = "okio" }
@@ -312,7 +312,7 @@ class BrevityExecutionTester(
           |  - $libs.brevity.wasi.p1
           |  - $libs.brevity.wasi.p2
           |  - $libs.brevity.wasi.p3
-          |  - $libs.chicory.runtime
+          |  - $libs.chasm.runtime.compiled
           |
           """.trimMargin(),
         )
@@ -414,7 +414,7 @@ class BrevityExecutionTester(
           |  - $libs.brevity.wasi.p1
           |  - $libs.brevity.wasi.p2
           |  - $libs.brevity.wasi.p3
-          |  - $libs.chicory.runtime
+          |  - $libs.chasm.runtime.compiled
           |  - $libs.coroutines.core
           |  - $libs.coroutines.test
           |  - $libs.okio

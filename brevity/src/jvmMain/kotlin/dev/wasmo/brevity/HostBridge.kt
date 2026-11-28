@@ -1,9 +1,8 @@
 package dev.wasmo.brevity
 
-import com.dylibso.chicory.runtime.ExportFunction
-import com.dylibso.chicory.runtime.Instance
-import com.dylibso.chicory.runtime.Memory
-import com.dylibso.chicory.wasm.InvalidException
+import io.github.charlietap.chasm.embedding.exports
+import io.github.charlietap.chasm.embedding.shapes.Instance
+import io.github.charlietap.chasm.embedding.shapes.Memory
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.launch
@@ -15,16 +14,14 @@ class HostBridge {
   private val repToImportedResource = mutableMapOf<Int, Resource>()
   private var nextTaskId = 1_000_000
   private var nextRep = 2_000_000
-  internal var initialStackPointer: Int = 0
-  internal var initialTlsBase: Int = 0
 
-  lateinit var memory: Memory
+  lateinit var memory: LinearMemory
     private set
 
   lateinit var memoryAllocator: MemoryAllocator
     private set
 
-  private var wasmTaskHook: ExportFunction? = null
+  private var wasmTaskHook: GuestFunction? = null
 
   val defaultThread = DefaultThread()
 
@@ -35,28 +32,18 @@ class HostBridge {
   val currentTask: RootTask<*>
     get() = (currentThread as TaskThread).task
 
-  fun init(symbolIndex: SymbolIndex, instance: Instance) {
-    wasmTaskHook = try {
-      instance.exports().function("__wasm_task_hook")
-    } catch (_: InvalidException) {
-      null
-    }
+  fun init(instance: Instance) {
+    wasmTaskHook = GuestFunction(instance, "__wasm_task_hook").takeIf { it.exists }
 
     // A .wasm doesn't have to declare a memory, but you can't do much without it. If the memory is
     // absent, leave the var uninitialized, and assume nothing will access it.
-    val instanceMemory = instance.memory()
+    val instanceMemory = exports(instance).all.firstNotNullOfOrNull { export -> export.value as? Memory }
     if (instanceMemory != null) {
-      this.memory = instanceMemory
+      this.memory = LinearMemory(instanceMemory)
       this.memoryAllocator = MemoryAllocator(
-        cabiRealloc = instance.export("cabi_realloc"),
+        cabiRealloc = GuestFunction(instance, "cabi_realloc"),
       )
     }
-
-    this.initialStackPointer = symbolIndex.initialStackPointer(instance)
-    this.defaultThread.stackPointer = initialStackPointer
-
-    this.initialTlsBase = symbolIndex.initialTlsBase(instance)
-    this.defaultThread.tlsBase = initialTlsBase
   }
 
   fun <T : Resource> putExportedResource(resource: T): Int {
@@ -106,10 +93,7 @@ class HostBridge {
       val thread = TaskThread(
         bridge = this,
         task = rootTask,
-      ).apply {
-        this.stackPointer = initialStackPointer
-        this.tlsBase = initialTlsBase
-      }
+      )
 
       rootTask.scope.launch(
         start = CoroutineStart.UNDISPATCHED,
@@ -172,6 +156,8 @@ class HostBridge {
    */
   fun wasmTaskHook(location: WasmTaskHookLocation) {
     val wasmTaskHook = this.wasmTaskHook ?: return
-    wasmTaskHook.apply(location.ordinal.toLong())
+    val words = LongArray(1)
+    words[0] = location.ordinal.toLong()
+    wasmTaskHook.call(words)
   }
 }
